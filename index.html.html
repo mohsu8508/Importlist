@@ -1,0 +1,2623 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>跨境採購與集運分帳管理系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tesseract.js v5 for OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Inter & Noto Sans TC Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .orange-param-box {
+      background-color: #fff3e0;
+      border: 1.5px solid #ffb74d;
+    }
+    .orange-param-readonly {
+      background-color: #ffe0b2;
+      border: 1px solid #ffb74d;
+      color: #bf360c;
+    }
+    th.sticky-th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .fade-in {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .nav-tab-active {
+      background-color: #334155;
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.15);
+    }
+    .nav-tab-inactive {
+      color: #cbd5e1;
+    }
+    .nav-tab-inactive:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header & Navigation -->
+  <header class="bg-slate-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-2.5 gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-slate-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-wide leading-tight">跨境採購與集運分帳管理系統</h1>
+            <p class="text-[11px] text-slate-300 hidden sm:block">自動儲存於瀏覽器 LocalStorage · 支援 OCR 圖片辨識填重</p>
+          </div>
+        </div>
+        <!-- 5 Main Navigation Tabs -->
+        <nav class="flex flex-wrap gap-1 sm:gap-1.5" id="mainNav">
+          <button onclick="switchTab('tab1')" id="nav-tab1" class="nav-tab-active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+            <span>📦</span><span>採購與待集運</span>
+          </button>
+          <button onclick="switchTab('tab2')" id="nav-tab2" class="nav-tab-inactive px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+            <span>🧮</span><span>集運批次與算帳</span>
+          </button>
+          <button onclick="switchTab('tab3')" id="nav-tab3" class="nav-tab-inactive px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+            <span>✈️</span><span>直運回台專區</span>
+          </button>
+          <button onclick="switchTab('tab5')" id="nav-tab5" class="nav-tab-inactive px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+            <span>💰</span><span>帳務專區</span>
+          </button>
+          <button onclick="switchTab('tab4')" id="nav-tab4" class="nav-tab-inactive px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+            <span>⚙️</span><span>搜尋、人員與資料</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5">
+
+    <!-- ==================== TAB 1: 採購與待集運追蹤 ==================== -->
+    <section id="tab1" class="space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-slate-700 rounded-full inline-block"></span>
+            <span id="pFormTitle">新增進貨品項</span>
+          </h2>
+          <button id="pCancelEditBtn" onclick="resetPurchaseForm()" class="hidden text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+            取消編輯
+          </button>
+        </div>
+
+        <form id="purchaseForm" onsubmit="handleSavePurchase(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3 items-end">
+          <input type="hidden" id="pEditId" value="" />
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">下單日期</label>
+            <input type="date" id="pDate" required class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">品項名稱 <span class="text-red-500">*</span></label>
+            <input type="text" id="pName" required placeholder="例：韓版針織開衫" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">單價(人)</label>
+            <input type="number" id="pPrice" step="0.01" min="0" value="0" oninput="updatePurchasePreview()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">數量</label>
+            <input type="number" id="pQty" step="1" min="1" value="1" oninput="updatePurchasePreview()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">境內運(人)</label>
+            <input type="number" id="pDomestic" step="0.01" min="0" value="0" oninput="updatePurchasePreview()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">訂購人</label>
+            <select id="pBuyer" onchange="styleBuyerSelect(this)" class="w-full px-2.5 py-1.5 text-sm font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">貨運單號（可留空）</label>
+            <input type="text" id="pTracking" placeholder="出貨後再補" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-5">
+            <label class="block text-xs font-medium text-slate-600 mb-1">備註</label>
+            <input type="text" id="pNote" placeholder="顏色、尺寸、店家資訊..." class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div class="sm:col-span-1 lg:col-span-2 flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+            <span class="text-xs text-slate-500">合計金額(人)</span>
+            <span id="pTotalPreview" class="text-base font-bold text-slate-800">¥0.00</span>
+          </div>
+          <div>
+            <button type="submit" id="pSubmitBtn" class="w-full px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium rounded-lg transition shadow-sm">
+              ＋ 新增品項
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-3 sm:p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm sm:text-base font-bold text-slate-800 mr-2">待集運追蹤清單</h2>
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-lg text-xs">
+              <button onclick="setTab1Filter('all')" id="t1f-all" class="px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-800">全部未集運</button>
+              <button onclick="setTab1Filter('missing')" id="t1f-missing" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900">缺貨運單號</button>
+              <button onclick="setTab1Filter('ready')" id="t1f-ready" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900">已有單號(待集運)</button>
+            </div>
+            <span id="t1CountBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium">0 筆</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openBatchTrackingModal()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition shadow-sm flex items-center gap-1">
+              <span>✎</span> 批次填入貨運單號
+            </button>
+            <button onclick="copySelectedTrackings()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-sm flex items-center gap-1">
+              <span>📋</span> 複製已勾選的不重複單號
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto table-scroll">
+          <table class="w-full text-sm text-left whitespace-nowrap">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5 w-10 text-center">
+                  <input type="checkbox" id="t1SelectAll" onchange="toggleSelectAllTab1(this.checked)" class="rounded border-slate-300 text-slate-700 focus:ring-slate-500 cursor-pointer" />
+                </th>
+                <th class="px-3 py-2.5">下單日期</th>
+                <th class="px-3 py-2.5">品項名稱</th>
+                <th class="px-3 py-2.5">訂購人</th>
+                <th class="px-3 py-2.5 text-right">單價(人)</th>
+                <th class="px-3 py-2.5 text-right">數量</th>
+                <th class="px-3 py-2.5 text-right">境內運(人)</th>
+                <th class="px-3 py-2.5 text-right">合計(人)</th>
+                <th class="px-3 py-2.5 w-48">貨運單號（可直接編輯）</th>
+                <th class="px-3 py-2.5">備註</th>
+                <th class="px-3 py-2.5 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tab1TableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div id="tab1Empty" class="hidden py-10 text-center text-slate-400 text-sm">
+          目前沒有符合條件的待集運品項
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 集運批次與算帳 ==================== -->
+    <section id="tab2" class="hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <label class="text-xs sm:text-sm font-bold text-slate-700 whitespace-nowrap">目前集運批次：</label>
+          <select id="batchSelector" onchange="selectBatch(this.value)" class="flex-1 max-w-md px-3 py-1.5 text-sm font-medium border border-slate-300 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400"></select>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openNewBatchModal()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition shadow-sm">
+            ＋ 新增集運批次
+          </button>
+          <button onclick="openPasteImportModal()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition shadow-sm">
+            📋 從舊試算表貼上匯入
+          </button>
+          <button onclick="exportCurrentBatchCSV()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-sm">
+            ⬇ 匯出本批 CSV
+          </button>
+          <button onclick="deleteCurrentBatch()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg transition">
+            刪除目前批次
+          </button>
+        </div>
+      </div>
+
+      <div id="tab2NoBatch" class="hidden bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">
+        尚未建立任何集運批次，請點擊上方「＋ 新增集運批次」開始算帳。
+      </div>
+
+      <div id="tab2Content" class="space-y-4">
+        <div class="orange-param-box rounded-xl shadow-sm p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-amber-900 flex items-center gap-1.5">
+              <span>⚡</span> 全域參數設定（即時連動下方計算）
+            </h3>
+            <span class="text-[11px] text-amber-800">修改後自動儲存並重算</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-3">
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">集運單號</label>
+              <input type="text" id="bCode" list="batchCodeDatalist" onchange="updateBatchParam('code', this.value.trim())" placeholder="例：SF123456" class="w-full px-2.5 py-1.5 text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <datalist id="batchCodeDatalist"></datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">集運日期</label>
+              <input type="date" id="bDate" onchange="updateBatchParam('date', this.value)" class="w-full px-2.5 py-1.5 text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">收貨地</label>
+              <select id="bDestSelect" onchange="handleDestChange(this.value)" class="w-full px-2.5 py-1.5 text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="大里">大里</option>
+                <option value="北屯">北屯</option>
+                <option value="其它">其它</option>
+              </select>
+              <input type="text" id="bDestCustom" onchange="updateBatchParam('destination', this.value)" placeholder="輸入自訂收貨地" class="hidden mt-1.5 w-full px-2.5 py-1 text-xs bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">進價匯率</label>
+              <input type="number" id="bRate" step="0.01" min="0" oninput="updateBatchParam('rate', parseFloat(this.value)||0)" class="w-full px-2.5 py-1.5 text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">集運運費(人)</label>
+              <input type="number" id="bShipRmb" step="0.01" min="0" oninput="updateBatchParam('shippingRmb', parseFloat(this.value)||0)" class="w-full px-2.5 py-1.5 text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">稅金總額(台)</label>
+              <input type="number" id="bTaxTwd" step="1" min="0" oninput="updateBatchParam('taxTwd', parseFloat(this.value)||0)" class="w-full px-2.5 py-1.5 text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2 border-t border-amber-300/60">
+            <div class="orange-param-readonly rounded-lg px-3 py-2 flex flex-col">
+              <span class="text-[11px] font-medium opacity-80">運費總價(台)</span>
+              <span id="calcShipTotalTwd" class="text-base sm:text-lg font-bold">0</span>
+            </div>
+            <div class="orange-param-readonly rounded-lg px-3 py-2 flex flex-col">
+              <span class="text-[11px] font-medium opacity-80">進貨件數（不重複單號）</span>
+              <span id="calcPkgCount" class="text-base sm:text-lg font-bold">0</span>
+            </div>
+            <div class="orange-param-readonly rounded-lg px-3 py-2 flex flex-col">
+              <span class="text-[11px] font-medium opacity-80">進貨總重 (kg)</span>
+              <span id="calcTotalWeight" class="text-base sm:text-lg font-bold">0.00</span>
+            </div>
+            <div class="orange-param-readonly rounded-lg px-3 py-2 flex flex-col">
+              <span class="text-[11px] font-medium opacity-80">運費單價(台/kg)</span>
+              <span id="calcShipUnitTwd" class="text-base sm:text-lg font-bold">0.00</span>
+            </div>
+            <div class="orange-param-readonly rounded-lg px-3 py-2 flex flex-col col-span-2 sm:col-span-1">
+              <span class="text-[11px] font-medium opacity-80">稅金單價(台/件)</span>
+              <span id="calcTaxUnitTwd" class="text-base sm:text-lg font-bold">0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-1.5 h-5 bg-amber-500 rounded-full inline-block"></span>
+              貨運單號與重量設定（同單號多品項自動依金額比例分攤）
+            </h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openSelectTrackingModal()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition shadow-sm">
+                ＋ 勾選待集運單號
+              </button>
+              <label class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition shadow-sm cursor-pointer flex items-center gap-1.5">
+                <span>📷</span> 上傳截圖辨識重量 (OCR)
+                <input type="file" id="ocrFileInput" accept="image/*" onchange="handleOCRUpload(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div id="ocrStatusBox" class="hidden mb-3 p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs sm:text-sm text-blue-800 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="animate-spin inline-block w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full"></span>
+              <span id="ocrStatusText">正在初始化 OCR 引擎...</span>
+            </div>
+            <span id="ocrProgressPct" class="font-bold">0%</span>
+          </div>
+
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2 w-44">貨運單號</th>
+                  <th class="px-3 py-2">所屬品項摘要</th>
+                  <th class="px-3 py-2 w-40">該單號總重量 (kg)</th>
+                  <th class="px-3 py-2 w-20 text-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="batchWeightTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="batchWeightEmpty" class="hidden py-6 text-center text-slate-400 text-xs sm:text-sm">
+            此批次尚未加入任何貨運單號，請點擊「＋ 勾選待集運單號」帶入。
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+          <div class="xl:col-span-9 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm sm:text-base font-bold text-slate-800">明細計算表</h3>
+              <span class="text-xs text-slate-500">已依訂購人排序（公司優先）· 底色隨代表色顯示</span>
+            </div>
+            <div class="overflow-x-auto table-scroll">
+              <table class="w-full text-xs sm:text-sm text-left whitespace-nowrap">
+                <thead class="bg-slate-100 text-slate-700 text-xs border-b border-slate-200">
+                  <tr>
+                    <th class="px-2.5 py-2.5">單號</th>
+                    <th class="px-2.5 py-2.5">商品名稱</th>
+                    <th class="px-2.5 py-2.5">訂購人</th>
+                    <th class="px-2.5 py-2.5 text-right">進價(人)</th>
+                    <th class="px-2.5 py-2.5 text-right">境內運(人)</th>
+                    <th class="px-2.5 py-2.5 text-right">數量</th>
+                    <th class="px-2.5 py-2.5 text-right">小計(人)</th>
+                    <th class="px-2.5 py-2.5 text-right">小計(台)</th>
+                    <th class="px-2.5 py-2.5 text-right">分攤重量</th>
+                    <th class="px-2.5 py-2.5 text-right">運費(台)</th>
+                    <th class="px-2.5 py-2.5 text-right">稅金(台)</th>
+                    <th class="px-2.5 py-2.5 text-right font-bold">總計(台)</th>
+                    <th class="px-2.5 py-2.5 text-right">成本單價(台)</th>
+                  </tr>
+                </thead>
+                <tbody id="batchDetailTableBody" class="divide-y divide-slate-200/70"></tbody>
+                <tfoot id="batchDetailTableFoot" class="bg-slate-800 text-white font-semibold text-xs sm:text-sm"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div class="xl:col-span-3 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-4 py-3 bg-slate-700 text-white">
+              <h3 class="text-sm font-bold">訂購人統計看板</h3>
+              <p class="text-[11px] text-slate-300">前期小計連動帳務專區未結清總額（唯讀）</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs sm:text-sm text-left">
+                <thead class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
+                  <tr>
+                    <th class="px-2.5 py-2">訂購人</th>
+                    <th class="px-2.5 py-2 text-right">未結清金額</th>
+                    <th class="px-2.5 py-2 text-right">本期小計</th>
+                    <th class="px-2.5 py-2 text-right font-bold">總計</th>
+                  </tr>
+                </thead>
+                <tbody id="buyerSummaryBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="buyerSummaryFoot" class="bg-slate-100 font-bold text-slate-800 border-t-2 border-slate-300"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 直運回台專區 ==================== -->
+    <section id="tab3" class="hidden space-y-4">
+      <div id="directBuyerCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-sky-600 rounded-full inline-block"></span>
+            <span id="dFormTitle">新增直運回台紀錄</span>
+          </h2>
+          <button id="dCancelEditBtn" onclick="resetDirectForm()" class="hidden text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+            取消編輯
+          </button>
+        </div>
+
+        <form id="directForm" onsubmit="handleSaveDirect(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3 items-end">
+          <input type="hidden" id="dEditId" value="" />
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">日期</label>
+            <input type="date" id="dDate" required class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">運單號</label>
+            <input type="text" id="dTracking" required placeholder="直運單號" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">品項名稱</label>
+            <input type="text" id="dName" required placeholder="例：訂製展示架" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">數量</label>
+            <input type="number" id="dQty" min="1" step="1" value="1" oninput="updateDirectPreview()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">單價(人)</label>
+            <input type="number" id="dPrice" min="0" step="0.01" value="0" oninput="updateDirectPreview()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">匯率</label>
+            <input type="number" id="dRate" min="0" step="0.01" value="5" oninput="updateDirectPreview()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">訂購人</label>
+            <select id="dBuyer" onchange="styleBuyerSelect(this)" class="w-full px-2.5 py-1.5 text-sm font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-7 flex flex-wrap items-center gap-4 bg-sky-50 border border-sky-200 rounded-lg px-3 py-1.5 text-sm">
+            <span>合計金額(人)：<strong id="dTotalRmbPreview" class="text-sky-900">¥0.00</strong></span>
+            <span>合計金額(台)：<strong id="dTotalTwdPreview" class="text-sky-900">NT$0</strong></span>
+          </div>
+          <div>
+            <button type="submit" id="dSubmitBtn" class="w-full px-4 py-1.5 bg-sky-700 hover:bg-sky-600 text-white text-sm font-medium rounded-lg transition shadow-sm">
+              ＋ 新增直運
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-3 sm:p-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800">直運回台紀錄清單</h2>
+          <span id="dCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium">0 筆</span>
+        </div>
+        <div class="overflow-x-auto table-scroll">
+          <table class="w-full text-sm text-left whitespace-nowrap">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5">日期</th>
+                <th class="px-3 py-2.5">運單號</th>
+                <th class="px-3 py-2.5">品項名稱</th>
+                <th class="px-3 py-2.5">訂購人</th>
+                <th class="px-3 py-2.5 text-right">數量</th>
+                <th class="px-3 py-2.5 text-right">單價(人)</th>
+                <th class="px-3 py-2.5 text-right">匯率</th>
+                <th class="px-3 py-2.5 text-right">合計(人)</th>
+                <th class="px-3 py-2.5 text-right font-bold">合計(台)</th>
+                <th class="px-3 py-2.5 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="directTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div id="directEmpty" class="hidden py-10 text-center text-slate-400 text-sm">目前尚無直運紀錄</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: 帳務專區 ==================== -->
+    <section id="tab5" class="hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-3 sm:p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-1.5 h-5 bg-emerald-600 rounded-full inline-block"></span>
+              訂購人帳務總覽
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">初始金額可手動輸入；「公司」為預付款人，預設顯示已結清（未結清餘額為 0）</p>
+          </div>
+          <div id="accountTotalSummary" class="text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg"></div>
+        </div>
+        <div class="overflow-x-auto table-scroll">
+          <table class="w-full text-xs sm:text-sm text-left whitespace-nowrap">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5">訂購人</th>
+                <th class="px-3 py-2.5 text-right w-36">初始金額(台)</th>
+                <th class="px-3 py-2.5 text-right">累計集運金額(台)</th>
+                <th class="px-3 py-2.5 text-right">累計直運金額(台)</th>
+                <th class="px-3 py-2.5 text-right font-semibold">訂購金額總額(台)</th>
+                <th class="px-3 py-2.5 text-right">已付款總額(台)</th>
+                <th class="px-3 py-2.5 text-right font-bold">結算餘額(台)</th>
+              </tr>
+            </thead>
+            <tbody id="accountOverviewBody" class="divide-y divide-slate-200/70"></tbody>
+            <tfoot id="accountOverviewFoot" class="bg-slate-800 text-white font-semibold text-xs sm:text-sm"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
+        <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-1.5 h-5 bg-blue-600 rounded-full inline-block"></span>
+          新增付款紀錄
+        </h2>
+
+        <form id="paymentForm" onsubmit="handleSavePayment(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">訂購人</label>
+            <select id="payBuyer" onchange="styleBuyerSelect(this)" class="w-full px-2.5 py-1.5 text-sm font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">付款日期</label>
+            <input type="date" id="payDate" required class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">付款金額(台)</label>
+            <input type="number" id="payAmount" required min="1" step="1" placeholder="輸入台幣金額" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">備註</label>
+            <input type="text" id="payNote" placeholder="例：網銀轉帳末五碼" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          </div>
+          <div>
+            <button type="submit" class="w-full px-4 py-1.5 bg-blue-700 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition shadow-sm">
+              ＋ 新增付款紀錄
+            </button>
+          </div>
+        </form>
+
+        <div class="pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-700">付款紀錄明細</h3>
+            <span id="payCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium">0 筆</span>
+          </div>
+          <div class="overflow-x-auto table-scroll border border-slate-200 rounded-lg">
+            <table class="w-full text-xs sm:text-sm text-left whitespace-nowrap">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2">付款日期</th>
+                  <th class="px-3 py-2">訂購人</th>
+                  <th class="px-3 py-2 text-right font-bold">付款金額(台)</th>
+                  <th class="px-3 py-2">備註</th>
+                  <th class="px-3 py-2 text-center w-20">操作</th>
+                </tr>
+              </thead>
+              <tbody id="paymentTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="paymentEmpty" class="hidden py-8 text-center text-slate-400 text-sm">目前尚無付款紀錄</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 多條件搜尋、人員與資料管理 ==================== -->
+    <section id="tab4" class="hidden space-y-5">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-slate-700 rounded-full inline-block"></span>
+            全站多條件綜合搜尋
+          </h2>
+          <button onclick="exportSearchCSV()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-sm">
+            ⬇ 匯出搜尋結果 CSV
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">關鍵字（品項、貨運單號、集運單號、備註）</label>
+            <input type="text" id="sKeyword" oninput="renderSearch()" placeholder="輸入關鍵字即時篩選..." class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">起日</label>
+            <input type="date" id="sDateFrom" onchange="renderSearch()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">迄日</label>
+            <input type="date" id="sDateTo" onchange="renderSearch()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">購買人</label>
+            <select id="sBuyer" onchange="renderSearch()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400"></select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">分類 / 狀態</label>
+            <select id="sStatus" onchange="renderSearch()" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-400">
+              <option value="all">全部</option>
+              <option value="pending_missing">未集運 - 待出貨（缺單號）</option>
+              <option value="pending_ready">未集運 - 待打包（已有單號）</option>
+              <option value="consolidated">已集運</option>
+              <option value="direct">直運回台</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button onclick="resetSearchFilters()" class="px-3 py-1.5 text-xs sm:text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+              重設篩選條件
+            </button>
+          </div>
+          <div class="lg:col-span-2 flex items-end justify-end">
+            <span id="searchCountText" class="text-xs font-medium text-slate-500">共找到 0 筆</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto table-scroll border border-slate-200 rounded-lg">
+          <table class="w-full text-xs sm:text-sm text-left whitespace-nowrap">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2">日期</th>
+                <th class="px-3 py-2">狀態</th>
+                <th class="px-3 py-2">集運單號</th>
+                <th class="px-3 py-2">貨運單號</th>
+                <th class="px-3 py-2">品項名稱</th>
+                <th class="px-3 py-2">訂購人</th>
+                <th class="px-3 py-2 text-right">數量</th>
+                <th class="px-3 py-2 text-right">合計(人)</th>
+                <th class="px-3 py-2">備註</th>
+                <th class="px-3 py-2 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="searchTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-purple-600 rounded-full inline-block"></span>
+            訂購人管理
+          </h2>
+          <form onsubmit="handleAddBuyer(event)" class="flex gap-2">
+            <input type="text" id="newBuyerName" required placeholder="新增訂購人名稱" class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400" />
+            <input type="color" id="newBuyerColor" value="#dbeafe" class="w-10 h-9 p-0.5 rounded-lg border border-slate-300 cursor-pointer" title="選擇代表色" />
+            <button type="submit" class="px-3 py-1.5 bg-purple-700 hover:bg-purple-600 text-white text-sm font-medium rounded-lg transition">新增</button>
+          </form>
+          <div id="buyerManageList" class="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden"></div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-emerald-600 rounded-full inline-block"></span>
+            跨裝置資料備份與還原 (JSON / CSV)
+          </h2>
+
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+            <p class="text-xs text-slate-600 font-medium">完整系統備份（包含採購清單、集運批次、直運紀錄、訂購人設定）</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportAllJSON()" class="px-3.5 py-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition shadow-sm">
+                ⬇ 匯出完整備份 (.json)
+              </button>
+              <label class="px-3.5 py-2 text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition shadow-sm cursor-pointer">
+                ⬆ 匯入備份檔 (.json)
+                <input type="file" accept=".json" onchange="handleImportJSONFile(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-lg space-y-2">
+            <p class="text-xs text-emerald-800 font-medium">Excel 報表匯出（UTF-8 BOM 編碼，開啟不亂碼）</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportCurrentBatchCSV()" class="px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
+                匯出當前集運批次 CSV
+              </button>
+              <button onclick="exportSearchCSV()" class="px-3 py-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition">
+                匯出目前搜尋結果 CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3 bg-sky-50 border border-sky-200 rounded-lg space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs text-sky-900 font-bold flex items-center gap-1.5">
+                <span>☁️</span> Google Drive 線上備份與還原
+              </p>
+              <span id="gdriveStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">未連線</span>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="gdriveClientId" placeholder="輸入 Google OAuth Client ID (選填，用於直接授權)" onchange="saveGdriveClientId(this.value)" class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="backupToGoogleDrive()" class="px-3 py-1.5 text-xs font-medium bg-sky-700 hover:bg-sky-600 text-white rounded-lg transition shadow-sm">
+                ⬆ 備份至 Google Drive
+              </button>
+              <button onclick="restoreFromGoogleDrive()" class="px-3 py-1.5 text-xs font-medium bg-white hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg transition shadow-sm">
+                ⬇ 從 Google Drive 匯入
+              </button>
+            </div>
+            <p class="text-[11px] text-sky-800/80 leading-relaxed">
+              💡 若未設定 Client ID，點擊「備份至 Google Drive」會自動下載 JSON 備份檔並開啟 Google Drive 方便手動上傳；設定後即可透過 Google 帳號一鍵直連雲端同步。
+            </p>
+          </div>
+
+          <div class="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center justify-between gap-2">
+            <p class="text-xs text-red-700">清空所有資料並還原為預設空白狀態（操作不可復原）</p>
+            <button onclick="clearAllData()" class="px-3 py-1.5 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg transition shrink-0">
+              清空所有資料
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <div id="batchTrackingModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-5 fade-in space-y-4">
+      <h3 class="text-base font-bold text-slate-800">批次填入貨運單號</h3>
+      <p class="text-xs text-slate-600">將把單號套用至已勾選的 <strong id="btCount">0</strong> 筆品項：</p>
+      <input type="text" id="btInput" placeholder="請輸入貨運單號（例：YT123456789）" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('batchTrackingModal')" class="px-3 py-1.5 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">取消</button>
+        <button onclick="applyBatchTracking()" class="px-4 py-1.5 text-sm font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-lg">確認套用</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="newBatchModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-5 fade-in space-y-3">
+      <h3 class="text-base font-bold text-slate-800">新增集運批次</h3>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">集運單號</label>
+          <input type="text" id="nbCode" placeholder="例：SF20260320" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">集運日期 (YYYY/MM/DD)</label>
+          <input type="text" id="nbDate" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">收貨地</label>
+          <select id="nbDest" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg">
+            <option value="大里">大里</option>
+            <option value="北屯">北屯</option>
+            <option value="其它">其它</option>
+          </select>
+        </div>
+        <label class="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 cursor-pointer">
+          <input type="checkbox" id="nbCarryOver" checked class="mt-0.5 rounded border-amber-400 text-amber-600" />
+          <span class="text-xs text-amber-900">自動將上一批各訂購人的「總計」帶入新批次的「前期小計」</span>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('newBatchModal')" class="px-3 py-1.5 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">取消</button>
+        <button onclick="confirmNewBatch()" class="px-4 py-1.5 text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white rounded-lg">建立批次</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="selectTrackingModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-5 fade-in flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-slate-800">勾選待集運貨運單號</h3>
+        <button onclick="closeModal('selectTrackingModal')" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">以下列出所有「已有貨運單號且尚未加入任何集運批次」的包裹：</p>
+      <div id="pendingTrackingList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+      <div class="flex justify-end gap-2 pt-4 border-t border-slate-200 mt-3">
+        <button onclick="closeModal('selectTrackingModal')" class="px-3 py-1.5 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">取消</button>
+        <button onclick="confirmAddTrackingsToBatch()" class="px-4 py-1.5 text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white rounded-lg">帶入所選單號</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pasteImportModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-5 fade-in space-y-3">
+      <h3 class="text-base font-bold text-slate-800">從舊試算表貼上匯入 (TSV / CSV)</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        請從 Excel / Google 試算表複製貼上多列資料，每列欄位順序為：<br>
+        <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">貨運單號 [Tab] 品項名稱 [Tab] 訂購人 [Tab] 單價(人) [Tab] 境內運(人) [Tab] 數量 [Tab] 備註(可選)</code>
+      </p>
+      <textarea id="pasteImportText" rows="7" placeholder="YT99887766	春季風衣	詩婷	120	10	2	卡其色M" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      <div class="flex items-center justify-between">
+        <label class="flex items-center gap-2 text-xs text-slate-700">
+          <input type="checkbox" id="pasteAddToCurrentBatch" checked class="rounded text-indigo-600" />
+          直接加入目前開啟的集運批次
+        </label>
+        <div class="flex gap-2">
+          <button onclick="closeModal('pasteImportModal')" class="px-3 py-1.5 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">取消</button>
+          <button onclick="confirmPasteImport()" class="px-4 py-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">開始匯入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="jsonImportModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-5 fade-in space-y-4">
+      <h3 class="text-base font-bold text-slate-800">匯入 JSON 備份檔</h3>
+      <p class="text-xs text-slate-600">請選擇匯入方式：</p>
+      <div class="flex flex-col gap-2">
+        <button onclick="executeJSONImport('overwrite')" class="w-full px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg text-left">
+          ⚠️ 覆蓋現有資料（以備份檔內容完全取代）
+        </button>
+        <button onclick="executeJSONImport('merge')" class="w-full px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-left">
+          ➕ 合併資料（保留現有資料並加入不重複項目）
+        </button>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeModal('jsonImportModal')" class="px-3 py-1.5 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂確認視窗（取代原生 confirm，避免 iframe sandbox 封鎖） -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/50 z-[55] flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-5 fade-in space-y-4">
+      <h3 id="confirmModalTitle" class="text-base font-bold text-slate-800">請確認操作</h3>
+      <p id="confirmModalMsg" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeConfirmModal(false)" class="px-3.5 py-1.5 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">取消</button>
+        <button type="button" onclick="closeConfirmModal(true)" class="px-4 py-1.5 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg transition shadow-sm">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-[60] bg-slate-800 text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 fade-in">
+    <span id="toastIcon">✅</span>
+    <span id="toastMsg">操作成功</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cb_purchasing_system_v1';
+
+    let state = {
+      buyers: [],
+      purchases: [],
+      batches: [],
+      directs: [],
+      initialBalances: {},
+      payments: [],
+      currentBatchId: null
+    };
+
+    let tab1Filter = 'all';
+    let tab1SelectedIds = new Set();
+    let pendingJsonImportData = null;
+
+    function getTodayISO() {
+      const d = new Date();
+      return d.toISOString().split('T')[0];
+    }
+
+    function getTodaySlash() {
+      return getTodayISO().replace(/-/g, '/');
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function fmt(num, digits = 2) {
+      const n = Number(num) || 0;
+      return n.toLocaleString('zh-TW', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastMsg');
+      icon.textContent = type === 'error' ? '❌' : type === 'info' ? 'ℹ️' : '✅';
+      text.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // 自訂非阻塞確認視窗（取代原生 confirm()）
+    let confirmCallback = null;
+    function showConfirm(message, onConfirm, title = '請確認操作') {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMsg').textContent = message;
+      confirmCallback = onConfirm;
+      openModal('confirmModal');
+    }
+    function closeConfirmModal(confirmed) {
+      closeModal('confirmModal');
+      const cb = confirmCallback;
+      confirmCallback = null;
+      if (confirmed && typeof cb === 'function') cb();
+    }
+
+    function getBuyer(name) {
+      return state.buyers.find(b => b.name === name) || { name: name || '未知', color: '#f1f5f9' };
+    }
+
+    function getSoftRowBg(hex) {
+      return hex || '#ffffff';
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('儲存失敗', e);
+        showToast('儲存空間已滿或發生錯誤', 'error');
+      }
+    }
+
+    function initDemoData() {
+      const todayISO = getTodayISO();
+      state.buyers = [
+        { id: 'b1', name: '公司', color: '#dbeafe' },
+        { id: 'b2', name: '批貨', color: '#fef3c7' },
+        { id: 'b3', name: '詩婷', color: '#dcfce7' },
+        { id: 'b4', name: '默', color: '#f3e8ff' },
+        { id: 'b5', name: '馨馨', color: '#ffe4e6' }
+      ];
+
+      state.initialBalances = {
+        '公司': 0,
+        '批貨': 0,
+        '詩婷': 0,
+        '默': 0,
+        '馨馨': 0
+      };
+      state.payments = [];
+
+      const batchId = 'batch_demo_1';
+      state.batches = [
+        {
+          id: batchId,
+          code: 'SF123456',
+          date: todayISO,
+          destination: '大里',
+          rate: 5,
+          shippingRmb: 180,
+          taxTwd: 200,
+          weights: {
+            'YT778899001': 2.5,
+            'SF556677882': 1.5
+          },
+          prevSubtotals: {
+            '公司': 0,
+            '批貨': 0,
+            '詩婷': 0,
+            '默': 0,
+            '馨馨': 0
+          }
+        }
+      ];
+      state.currentBatchId = batchId;
+
+      state.purchases = [
+        { id: 'p1', date: todayISO, name: '韓版針織開衫(米白)', priceRmb: 65, qty: 2, domesticRmb: 8, buyer: '詩婷', trackingNo: 'YT778899001', note: '均碼', batchId: batchId },
+        { id: 'p2', date: todayISO, name: '莫蘭迪色帆布袋', priceRmb: 25, qty: 3, domesticRmb: 0, buyer: '馨馨', trackingNo: 'YT778899001', note: '與上項同包裹', batchId: batchId },
+        { id: 'p3', date: todayISO, name: '透明壓克力收納盒', priceRmb: 40, qty: 4, domesticRmb: 12, buyer: '公司', trackingNo: 'SF556677882', note: '大號', batchId: batchId },
+        { id: 'p4', date: todayISO, name: '夏季冰絲防曬衣', priceRmb: 38, qty: 5, domesticRmb: 0, buyer: '批貨', trackingNo: 'ZTO11223344', note: '已到集運倉', batchId: null },
+        { id: 'p5', date: todayISO, name: '復古方框太陽眼鏡', priceRmb: 18, qty: 2, domesticRmb: 6, buyer: '默', trackingNo: 'ZTO11223344', note: '黑框', batchId: null },
+        { id: 'p6', date: todayISO, name: '不鏽鋼保溫杯', priceRmb: 55, qty: 1, domesticRmb: 0, buyer: '馨馨', trackingNo: '', note: '賣家尚未出貨', batchId: null }
+      ];
+
+      state.directs = [
+        { id: 'd1', date: todayISO, trackingNo: 'DHL88990011', name: '客製化壓克力燈牌', qty: 1, priceRmb: 320, rate: 5, buyer: '公司' }
+      ];
+
+      saveState();
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        initDemoData();
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        state.buyers = Array.isArray(parsed.buyers) ? parsed.buyers : [];
+        state.purchases = Array.isArray(parsed.purchases) ? parsed.purchases : [];
+        state.batches = Array.isArray(parsed.batches) ? parsed.batches : [];
+        state.directs = Array.isArray(parsed.directs) ? parsed.directs : [];
+        state.initialBalances = parsed.initialBalances && typeof parsed.initialBalances === 'object' ? parsed.initialBalances : {};
+        state.payments = Array.isArray(parsed.payments) ? parsed.payments : [];
+        state.currentBatchId = parsed.currentBatchId || (state.batches[0]?.id || null);
+      } catch (e) {
+        console.error('解析儲存資料失敗，重新初始化', e);
+        initDemoData();
+      }
+    }
+
+    function toISODate(str) {
+      if (!str) return '';
+      return String(str).replace(/\//g, '-').slice(0, 10);
+    }
+
+    function toSlashDate(str) {
+      if (!str) return '';
+      return String(str).replace(/-/g, '/').slice(0, 10);
+    }
+
+    function switchTab(tabId) {
+      ['tab1', 'tab2', 'tab3', 'tab5', 'tab4'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== tabId);
+        const btn = document.getElementById(`nav-${id}`);
+        if (id === tabId) {
+          btn.classList.add('nav-tab-active');
+          btn.classList.remove('nav-tab-inactive');
+        } else {
+          btn.classList.remove('nav-tab-active');
+          btn.classList.add('nav-tab-inactive');
+        }
+      });
+      if (tabId === 'tab1') renderTab1();
+      if (tabId === 'tab2') renderTab2();
+      if (tabId === 'tab3') renderTab3();
+      if (tabId === 'tab5') renderTab5();
+      if (tabId === 'tab4') renderTab4();
+    }
+
+    function populateBuyerSelects() {
+      const opts = state.buyers.map(b => `<option value="${escapeHtml(b.name)}" style="background-color:${b.color}">${escapeHtml(b.name)}</option>`).join('');
+      const pSel = document.getElementById('pBuyer');
+      const dSel = document.getElementById('dBuyer');
+      const paySel = document.getElementById('payBuyer');
+      const sSel = document.getElementById('sBuyer');
+
+      const prevP = pSel.value;
+      const prevD = dSel.value;
+      const prevPay = paySel.value;
+      const prevS = sSel.value;
+
+      pSel.innerHTML = opts;
+      dSel.innerHTML = opts;
+      paySel.innerHTML = opts;
+      sSel.innerHTML = `<option value="all">全部訂購人</option>` + opts;
+
+      if (prevP && state.buyers.some(b => b.name === prevP)) pSel.value = prevP;
+      if (prevD && state.buyers.some(b => b.name === prevD)) dSel.value = prevD;
+      if (prevPay && state.buyers.some(b => b.name === prevPay)) paySel.value = prevPay;
+      if (prevS) sSel.value = prevS;
+
+      styleBuyerSelect(pSel);
+      styleBuyerSelect(dSel);
+      styleBuyerSelect(paySel);
+    }
+
+    function styleBuyerSelect(sel) {
+      const b = getBuyer(sel.value);
+      sel.style.backgroundColor = b.color;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== TAB 1 ====================
+    function updatePurchasePreview() {
+      const price = parseFloat(document.getElementById('pPrice').value) || 0;
+      const qty = parseInt(document.getElementById('pQty').value, 10) || 0;
+      const dom = parseFloat(document.getElementById('pDomestic').value) || 0;
+      const total = price * qty + dom;
+      document.getElementById('pTotalPreview').textContent = `¥${fmt(total, 2)}`;
+    }
+
+    function resetPurchaseForm() {
+      document.getElementById('pEditId').value = '';
+      document.getElementById('pDate').value = getTodayISO();
+      document.getElementById('pName').value = '';
+      document.getElementById('pPrice').value = '0';
+      document.getElementById('pQty').value = '1';
+      document.getElementById('pDomestic').value = '0';
+      document.getElementById('pTracking').value = '';
+      document.getElementById('pNote').value = '';
+      const pBuyerSel = document.getElementById('pBuyer');
+      if (pBuyerSel && state.buyers.some(b => b.name === '公司')) {
+        pBuyerSel.value = '公司';
+        styleBuyerSelect(pBuyerSel);
+      }
+      document.getElementById('pFormTitle').textContent = '新增進貨品項';
+      document.getElementById('pSubmitBtn').textContent = '＋ 新增品項';
+      document.getElementById('pCancelEditBtn').classList.add('hidden');
+      updatePurchasePreview();
+    }
+
+    function handleSavePurchase(e) {
+      e.preventDefault();
+      const editId = document.getElementById('pEditId').value;
+      const item = {
+        id: editId || uid('p'),
+        date: document.getElementById('pDate').value || getTodayISO(),
+        name: document.getElementById('pName').value.trim(),
+        priceRmb: parseFloat(document.getElementById('pPrice').value) || 0,
+        qty: parseInt(document.getElementById('pQty').value, 10) || 1,
+        domesticRmb: parseFloat(document.getElementById('pDomestic').value) || 0,
+        buyer: document.getElementById('pBuyer').value,
+        trackingNo: document.getElementById('pTracking').value.trim(),
+        note: document.getElementById('pNote').value.trim(),
+        batchId: null
+      };
+
+      if (editId) {
+        const idx = state.purchases.findIndex(p => p.id === editId);
+        if (idx !== -1) {
+          item.batchId = state.purchases[idx].batchId;
+          state.purchases[idx] = item;
+          showToast('已更新採購品項');
+        }
+      } else {
+        state.purchases.unshift(item);
+        showToast('已新增採購品項');
+      }
+
+      saveState();
+      resetPurchaseForm();
+      renderTab1();
+    }
+
+    function editPurchase(id) {
+      const p = state.purchases.find(x => x.id === id);
+      if (!p) return;
+      switchTab('tab1');
+      document.getElementById('pEditId').value = p.id;
+      document.getElementById('pDate').value = p.date;
+      document.getElementById('pName').value = p.name;
+      document.getElementById('pPrice').value = p.priceRmb;
+      document.getElementById('pQty').value = p.qty;
+      document.getElementById('pDomestic').value = p.domesticRmb;
+      document.getElementById('pBuyer').value = p.buyer;
+      styleBuyerSelect(document.getElementById('pBuyer'));
+      document.getElementById('pTracking').value = p.trackingNo || '';
+      document.getElementById('pNote').value = p.note || '';
+      document.getElementById('pFormTitle').textContent = '編輯採購品項';
+      document.getElementById('pSubmitBtn').textContent = '儲存變更';
+      document.getElementById('pCancelEditBtn').classList.remove('hidden');
+      updatePurchasePreview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deletePurchase(id) {
+      showConfirm('確定要刪除此筆採購品項嗎？', () => {
+        state.purchases = state.purchases.filter(p => p.id !== id);
+        tab1SelectedIds.delete(id);
+        saveState();
+        renderTab1();
+        if (!document.getElementById('tab4').classList.contains('hidden')) renderSearch();
+        showToast('已刪除採購品項');
+      }, '刪除採購品項');
+    }
+
+    function setTab1Filter(f) {
+      tab1Filter = f;
+      ['all', 'missing', 'ready'].forEach(key => {
+        const btn = document.getElementById(`t1f-${key}`);
+        if (key === f) {
+          btn.className = 'px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-800';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900';
+        }
+      });
+      renderTab1();
+    }
+
+    function getTab1FilteredItems() {
+      return state.purchases.filter(p => {
+        if (p.batchId) return false;
+        const hasTracking = Boolean(p.trackingNo && p.trackingNo.trim() !== '');
+        if (tab1Filter === 'missing') return !hasTracking;
+        if (tab1Filter === 'ready') return hasTracking;
+        return true;
+      });
+    }
+
+    function renderTab1() {
+      const items = getTab1FilteredItems();
+      const tbody = document.getElementById('tab1TableBody');
+      const empty = document.getElementById('tab1Empty');
+      document.getElementById('t1CountBadge').textContent = `${items.length} 筆`;
+
+      if (items.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        document.getElementById('t1SelectAll').checked = false;
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = items.map(p => {
+        const b = getBuyer(p.buyer);
+        const subtotal = p.priceRmb * p.qty + p.domesticRmb;
+        const checked = tab1SelectedIds.has(p.id) ? 'checked' : '';
+        return `
+          <tr style="background-color: ${getSoftRowBg(b.color)}" class="hover:brightness-95 transition">
+            <td class="px-3 py-2 text-center">
+              <input type="checkbox" ${checked} onchange="toggleSelectTab1('${p.id}', this.checked)" class="rounded border-slate-300 text-slate-700 cursor-pointer" />
+            </td>
+            <td class="px-3 py-2 text-xs text-slate-700">${escapeHtml(p.date)}</td>
+            <td class="px-3 py-2 font-medium text-slate-900">${escapeHtml(p.name)}</td>
+            <td class="px-3 py-2">
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-white/80 border border-slate-300/60">${escapeHtml(p.buyer)}</span>
+            </td>
+            <td class="px-3 py-2 text-right">${fmt(p.priceRmb, 2)}</td>
+            <td class="px-3 py-2 text-right">${p.qty}</td>
+            <td class="px-3 py-2 text-right">${fmt(p.domesticRmb, 2)}</td>
+            <td class="px-3 py-2 text-right font-semibold">${fmt(subtotal, 2)}</td>
+            <td class="px-3 py-2">
+              <input type="text" value="${escapeHtml(p.trackingNo || '')}" placeholder="輸入單號..."
+                onblur="inlineUpdateTracking('${p.id}', this.value)"
+                onkeydown="if(event.key==='Enter'){this.blur();}"
+                class="w-full px-2 py-1 text-xs bg-white/90 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-slate-500" />
+            </td>
+            <td class="px-3 py-2 text-xs text-slate-600">${escapeHtml(p.note || '')}</td>
+            <td class="px-3 py-2 text-center">
+              <button onclick="editPurchase('${p.id}')" class="text-xs text-blue-700 hover:underline mr-2">編輯</button>
+              <button onclick="deletePurchase('${p.id}')" class="text-xs text-red-600 hover:underline">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const allChecked = items.length > 0 && items.every(i => tab1SelectedIds.has(i.id));
+      document.getElementById('t1SelectAll').checked = allChecked;
+    }
+
+    function toggleSelectTab1(id, isChecked) {
+      if (isChecked) tab1SelectedIds.add(id);
+      else tab1SelectedIds.delete(id);
+    }
+
+    function toggleSelectAllTab1(isChecked) {
+      const items = getTab1FilteredItems();
+      items.forEach(i => {
+        if (isChecked) tab1SelectedIds.add(i.id);
+        else tab1SelectedIds.delete(i.id);
+      });
+      renderTab1();
+    }
+
+    function inlineUpdateTracking(id, val) {
+      const p = state.purchases.find(x => x.id === id);
+      if (!p) return;
+      const trimmed = val.trim();
+      if (p.trackingNo !== trimmed) {
+        p.trackingNo = trimmed;
+        saveState();
+        showToast('已更新貨運單號');
+        renderTab1();
+      }
+    }
+
+    function openBatchTrackingModal() {
+      const validIds = Array.from(tab1SelectedIds).filter(id => state.purchases.some(p => p.id === id && !p.batchId));
+      if (validIds.length === 0) {
+        showToast('請先勾選要填入單號的品項', 'info');
+        return;
+      }
+      document.getElementById('btCount').textContent = validIds.length;
+      document.getElementById('btInput').value = '';
+      openModal('batchTrackingModal');
+    }
+
+    function applyBatchTracking() {
+      const val = document.getElementById('btInput').value.trim();
+      if (!val) {
+        showToast('請輸入貨運單號', 'error');
+        return;
+      }
+      let count = 0;
+      tab1SelectedIds.forEach(id => {
+        const p = state.purchases.find(x => x.id === id && !x.batchId);
+        if (p) {
+          p.trackingNo = val;
+          count++;
+        }
+      });
+      saveState();
+      closeModal('batchTrackingModal');
+      renderTab1();
+      showToast(`已將單號套用至 ${count} 筆品項`);
+    }
+
+    function copySelectedTrackings() {
+      const unique = new Set();
+      tab1SelectedIds.forEach(id => {
+        const p = state.purchases.find(x => x.id === id);
+        if (p && p.trackingNo && p.trackingNo.trim() !== '') {
+          unique.add(p.trackingNo.trim());
+        }
+      });
+      if (unique.size === 0) {
+        showToast('所勾選的品項沒有可複製的貨運單號', 'info');
+        return;
+      }
+      const text = Array.from(unique).join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`已複製 ${unique.size} 筆不重複單號至剪貼簿`);
+      } catch (err) {
+        showToast('複製失敗，請手動選取', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ==================== TAB 2 ====================
+    function getCurrentBatch() {
+      return state.batches.find(b => b.id === state.currentBatchId) || null;
+    }
+
+    function computeBatchData(batch) {
+      const items = state.purchases.filter(p => p.batchId === batch.id);
+      const trackingsMap = {};
+      items.forEach(item => {
+        const tn = (item.trackingNo || '未填單號').trim();
+        if (!trackingsMap[tn]) trackingsMap[tn] = [];
+        trackingsMap[tn].push(item);
+      });
+
+      const uniqueTrackings = Object.keys(trackingsMap);
+      const pkgCount = uniqueTrackings.length;
+      const shippingTotalTwd = Number((batch.shippingRmb * batch.rate).toFixed(2));
+
+      let totalWeight = 0;
+      uniqueTrackings.forEach(tn => {
+        totalWeight += parseFloat(batch.weights?.[tn]) || 0;
+      });
+      totalWeight = Number(totalWeight.toFixed(2));
+
+      const shipUnitTwd = totalWeight > 0 ? Number((shippingTotalTwd / totalWeight).toFixed(2)) : 0;
+      const taxUnitTwd = pkgCount > 0 ? Number((batch.taxTwd / pkgCount).toFixed(2)) : 0;
+
+      const detailRows = [];
+      uniqueTrackings.forEach(tn => {
+        const group = trackingsMap[tn];
+        const pkgWeight = parseFloat(batch.weights?.[tn]) || 0;
+        const subtotalsRmb = group.map(p => p.priceRmb * p.qty + p.domesticRmb);
+        const groupRmbSum = subtotalsRmb.reduce((a, b) => a + b, 0);
+
+        let allocatedW = 0;
+        group.forEach((p, idx) => {
+          const subRmb = subtotalsRmb[idx];
+          const subTwd = Math.round(subRmb * batch.rate);
+          const ratio = groupRmbSum > 0 ? (subRmb / groupRmbSum) : (1 / group.length);
+          let wShare = 0;
+          if (idx === group.length - 1) {
+            wShare = Number((pkgWeight - allocatedW).toFixed(4));
+          } else {
+            wShare = Number((pkgWeight * ratio).toFixed(4));
+            allocatedW += wShare;
+          }
+
+          const shipTwd = Math.round(wShare * shipUnitTwd);
+          const taxTwd = Math.round(taxUnitTwd * ratio);
+          const totalTwd = subTwd + shipTwd + taxTwd;
+          const unitCostTwd = p.qty > 0 ? Number((totalTwd / p.qty).toFixed(1)) : 0;
+
+          detailRows.push({
+            item: p,
+            trackingNo: tn,
+            subRmb,
+            subTwd,
+            wShare: Number(wShare.toFixed(2)),
+            shipTwd,
+            taxTwd,
+            totalTwd,
+            unitCostTwd
+          });
+        });
+      });
+
+      const buyerTotals = {};
+      state.buyers.forEach(b => { buyerTotals[b.name] = 0; });
+      detailRows.forEach(r => {
+        const bName = r.item.buyer || '未知';
+        buyerTotals[bName] = (buyerTotals[bName] || 0) + r.totalTwd;
+      });
+
+      const buyerOrder = {};
+      state.buyers.forEach((b, i) => {
+        buyerOrder[b.name] = b.name === '公司' ? -1 : i;
+      });
+      detailRows.sort((a, b) => {
+        const oa = buyerOrder[a.item.buyer] ?? 999;
+        const ob = buyerOrder[b.item.buyer] ?? 999;
+        if (oa !== ob) return oa - ob;
+        return (a.trackingNo || '').localeCompare(b.trackingNo || '');
+      });
+
+      return {
+        items,
+        trackingsMap,
+        uniqueTrackings,
+        pkgCount,
+        shippingTotalTwd,
+        totalWeight,
+        shipUnitTwd,
+        taxUnitTwd,
+        detailRows,
+        buyerTotals
+      };
+    }
+
+    function renderBatchSelector() {
+      const sel = document.getElementById('batchSelector');
+      const dl = document.getElementById('batchCodeDatalist');
+      if (state.batches.length === 0) {
+        sel.innerHTML = `<option value="">（尚無批次）</option>`;
+        dl.innerHTML = '';
+        return;
+      }
+      sel.innerHTML = state.batches.map(b => {
+        const label = `${b.code || '未命名'} - ${toSlashDate(b.date)} - ${b.destination || ''}`;
+        return `<option value="${b.id}" ${b.id === state.currentBatchId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+      }).join('');
+      const uniqueCodes = Array.from(new Set(state.batches.map(b => b.code).filter(Boolean)));
+      dl.innerHTML = uniqueCodes.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+    }
+
+    function selectBatch(id) {
+      state.currentBatchId = id || null;
+      saveState();
+      renderTab2();
+    }
+
+    function renderTab2() {
+      renderBatchSelector();
+      const batch = getCurrentBatch();
+      const noBatch = document.getElementById('tab2NoBatch');
+      const content = document.getElementById('tab2Content');
+
+      if (!batch) {
+        noBatch.classList.remove('hidden');
+        content.classList.add('hidden');
+        return;
+      }
+      noBatch.classList.add('hidden');
+      content.classList.remove('hidden');
+
+      document.getElementById('bCode').value = batch.code || '';
+      document.getElementById('bDate').value = toISODate(batch.date);
+      document.getElementById('bRate').value = batch.rate ?? 5;
+      document.getElementById('bShipRmb').value = batch.shippingRmb ?? 0;
+      document.getElementById('bTaxTwd').value = batch.taxTwd ?? 0;
+
+      const destSel = document.getElementById('bDestSelect');
+      const destCustom = document.getElementById('bDestCustom');
+      if (batch.destination === '大里' || batch.destination === '北屯') {
+        destSel.value = batch.destination;
+        destCustom.classList.add('hidden');
+      } else {
+        destSel.value = '其它';
+        destCustom.classList.remove('hidden');
+        destCustom.value = batch.destination || '';
+      }
+
+      const calc = computeBatchData(batch);
+
+      document.getElementById('calcShipTotalTwd').textContent = fmt(calc.shippingTotalTwd, 2);
+      document.getElementById('calcPkgCount').textContent = calc.pkgCount;
+      document.getElementById('calcTotalWeight').textContent = fmt(calc.totalWeight, 2);
+      document.getElementById('calcShipUnitTwd').textContent = fmt(calc.shipUnitTwd, 2);
+      document.getElementById('calcTaxUnitTwd').textContent = fmt(calc.taxUnitTwd, 2);
+
+      const wtBody = document.getElementById('batchWeightTableBody');
+      const wtEmpty = document.getElementById('batchWeightEmpty');
+      if (calc.uniqueTrackings.length === 0) {
+        wtBody.innerHTML = '';
+        wtEmpty.classList.remove('hidden');
+      } else {
+        wtEmpty.classList.add('hidden');
+        wtBody.innerHTML = calc.uniqueTrackings.map(tn => {
+          const group = calc.trackingsMap[tn];
+          const summary = group.map(p => `${p.name}×${p.qty}`).join('、');
+          const w = batch.weights?.[tn] ?? 0;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-mono text-xs font-semibold text-slate-800">${escapeHtml(tn)}</td>
+              <td class="px-3 py-2 text-xs text-slate-600">${escapeHtml(summary)}</td>
+              <td class="px-3 py-2">
+                <input type="number" step="0.01" min="0" value="${w}" data-tn="${escapeHtml(tn)}"
+                  onchange="updateTrackingWeight(this.dataset.tn, this.value)"
+                  class="w-28 px-2 py-1 text-sm border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              </td>
+              <td class="px-3 py-2 text-center">
+                <button type="button" data-tn="${escapeHtml(tn)}" onclick="removeTrackingFromBatch(this.dataset.tn)" class="text-xs text-red-600 hover:underline font-medium px-2 py-1 rounded hover:bg-red-50 transition">移除</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const dBody = document.getElementById('batchDetailTableBody');
+      let sumQty = 0, sumRmb = 0, sumTwd = 0, sumW = 0, sumShip = 0, sumTax = 0, sumGrand = 0;
+
+      dBody.innerHTML = calc.detailRows.map(r => {
+        const b = getBuyer(r.item.buyer);
+        sumQty += r.item.qty;
+        sumRmb += r.subRmb;
+        sumTwd += r.subTwd;
+        sumW += r.wShare;
+        sumShip += r.shipTwd;
+        sumTax += r.taxTwd;
+        sumGrand += r.totalTwd;
+        return `
+          <tr style="background-color: ${getSoftRowBg(b.color)}" class="hover:brightness-95 transition">
+            <td class="px-2.5 py-2 font-mono text-[11px] text-slate-700">${escapeHtml(r.trackingNo)}</td>
+            <td class="px-2.5 py-2 font-medium text-slate-900">${escapeHtml(r.item.name)}</td>
+            <td class="px-2.5 py-2 text-xs">${escapeHtml(r.item.buyer)}</td>
+            <td class="px-2.5 py-2 text-right">${fmt(r.item.priceRmb, 2)}</td>
+            <td class="px-2.5 py-2 text-right">${fmt(r.item.domesticRmb, 2)}</td>
+            <td class="px-2.5 py-2 text-right">${r.item.qty}</td>
+            <td class="px-2.5 py-2 text-right">${fmt(r.subRmb, 2)}</td>
+            <td class="px-2.5 py-2 text-right">${r.subTwd}</td>
+            <td class="px-2.5 py-2 text-right">${fmt(r.wShare, 2)}</td>
+            <td class="px-2.5 py-2 text-right">${r.shipTwd}</td>
+            <td class="px-2.5 py-2 text-right">${r.taxTwd}</td>
+            <td class="px-2.5 py-2 text-right font-bold text-slate-900">${r.totalTwd}</td>
+            <td class="px-2.5 py-2 text-right text-xs text-slate-700">${fmt(r.unitCostTwd, 1)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('batchDetailTableFoot').innerHTML = `
+        <tr>
+          <td colspan="5" class="px-2.5 py-2.5 text-right">加總</td>
+          <td class="px-2.5 py-2.5 text-right">${sumQty}</td>
+          <td class="px-2.5 py-2.5 text-right">${fmt(sumRmb, 2)}</td>
+          <td class="px-2.5 py-2.5 text-right">${sumTwd}</td>
+          <td class="px-2.5 py-2.5 text-right">${fmt(sumW, 2)}</td>
+          <td class="px-2.5 py-2.5 text-right">${sumShip}</td>
+          <td class="px-2.5 py-2.5 text-right">${sumTax}</td>
+          <td class="px-2.5 py-2.5 text-right text-amber-300">${sumGrand}</td>
+          <td class="px-2.5 py-2.5"></td>
+        </tr>
+      `;
+
+      const accounts = computeAccountsData(batch.id);
+      const bsBody = document.getElementById('buyerSummaryBody');
+      let sumPrev = 0, sumCurr = 0, sumAll = 0;
+      const buyerNames = Object.keys(calc.buyerTotals);
+      bsBody.innerHTML = buyerNames.map(name => {
+        const b = getBuyer(name);
+        const acc = accounts.byBuyer[name] || { balance: 0 };
+        const prev = name === '公司' ? 0 : acc.balance;
+        const curr = calc.buyerTotals[name] || 0;
+        const tot = prev + curr;
+        sumPrev += prev;
+        sumCurr += curr;
+        sumAll += tot;
+        return `
+          <tr style="background-color: ${getSoftRowBg(b.color)}">
+            <td class="px-2.5 py-2 font-medium text-slate-800">${escapeHtml(name)}</td>
+            <td class="px-2.5 py-2 text-right text-slate-600" title="連動帳務專區未結清餘額（唯讀）">${name === '公司' ? '0' : prev.toLocaleString('zh-TW')}</td>
+            <td class="px-2.5 py-2 text-right">${curr.toLocaleString('zh-TW')}</td>
+            <td class="px-2.5 py-2 text-right font-bold text-slate-900">${tot.toLocaleString('zh-TW')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('buyerSummaryFoot').innerHTML = `
+        <tr>
+          <td class="px-2.5 py-2.5">總和</td>
+          <td class="px-2.5 py-2.5 text-right">${sumPrev.toLocaleString('zh-TW')}</td>
+          <td class="px-2.5 py-2.5 text-right">${sumCurr.toLocaleString('zh-TW')}</td>
+          <td class="px-2.5 py-2.5 text-right text-blue-700">${sumAll.toLocaleString('zh-TW')}</td>
+        </tr>
+      `;
+    }
+
+    function updateBatchParam(key, value) {
+      const batch = getCurrentBatch();
+      if (!batch) return;
+      batch[key] = value;
+      saveState();
+      renderTab2();
+    }
+
+    function handleDestChange(val) {
+      const custom = document.getElementById('bDestCustom');
+      if (val === '其它') {
+        custom.classList.remove('hidden');
+        custom.focus();
+      } else {
+        custom.classList.add('hidden');
+        updateBatchParam('destination', val);
+      }
+    }
+
+    function updateTrackingWeight(tn, val) {
+      const batch = getCurrentBatch();
+      if (!batch) return;
+      if (!batch.weights) batch.weights = {};
+      batch.weights[tn] = parseFloat(val) || 0;
+      saveState();
+      renderTab2();
+    }
+
+    function removeTrackingFromBatch(tn) {
+      const batch = getCurrentBatch();
+      if (!batch) return;
+      showConfirm(`確定要將單號「${tn}」從此批次移除嗎？（所屬品項將恢復為未集運狀態）`, () => {
+        state.purchases.forEach(p => {
+          if (p.batchId === batch.id && (p.trackingNo || '未填單號').trim() === tn) {
+            p.batchId = null;
+          }
+        });
+        if (batch.weights) delete batch.weights[tn];
+        saveState();
+        renderTab2();
+        showToast(`已移除單號 ${tn}`);
+      }, '移除貨運單號');
+    }
+
+    function openNewBatchModal() {
+      document.getElementById('nbCode').value = '';
+      document.getElementById('nbDate').value = getTodaySlash();
+      document.getElementById('nbDest').value = '大里';
+      document.getElementById('nbCarryOver').checked = true;
+      openModal('newBatchModal');
+    }
+
+    function confirmNewBatch() {
+      const code = document.getElementById('nbCode').value.trim() || `BATCH-${state.batches.length + 1}`;
+      const date = document.getElementById('nbDate').value.trim() || getTodaySlash();
+      const dest = document.getElementById('nbDest').value;
+      const carryOver = document.getElementById('nbCarryOver').checked;
+
+      const prevSubtotals = {};
+      if (carryOver && state.batches.length > 0) {
+        const lastBatch = state.batches[0];
+        const lastCalc = computeBatchData(lastBatch);
+        state.buyers.forEach(b => {
+          const prev = parseFloat(lastBatch.prevSubtotals?.[b.name]) || 0;
+          const curr = lastCalc.buyerTotals[b.name] || 0;
+          prevSubtotals[b.name] = prev + curr;
+        });
+      }
+
+      const newBatch = {
+        id: uid('batch'),
+        code,
+        date,
+        destination: dest,
+        rate: 5,
+        shippingRmb: 0,
+        taxTwd: 0,
+        weights: {},
+        prevSubtotals
+      };
+      state.batches.unshift(newBatch);
+      state.currentBatchId = newBatch.id;
+      saveState();
+      closeModal('newBatchModal');
+      renderTab2();
+      showToast('已建立新集運批次');
+    }
+
+    function deleteCurrentBatch() {
+      const batch = getCurrentBatch();
+      if (!batch) return;
+      showConfirm(`確定要刪除集運批次「${batch.code}」嗎？批次內的品項將會恢復為「未集運」狀態。`, () => {
+        state.purchases.forEach(p => {
+          if (p.batchId === batch.id) p.batchId = null;
+        });
+        state.batches = state.batches.filter(b => b.id !== batch.id);
+        state.currentBatchId = state.batches[0]?.id || null;
+        saveState();
+        renderTab2();
+        showToast('已刪除批次');
+      }, '刪除集運批次');
+    }
+
+    function openSelectTrackingModal() {
+      const pending = state.purchases.filter(p => !p.batchId && p.trackingNo && p.trackingNo.trim() !== '');
+      const groups = {};
+      pending.forEach(p => {
+        const tn = p.trackingNo.trim();
+        if (!groups[tn]) groups[tn] = [];
+        groups[tn].push(p);
+      });
+
+      const list = document.getElementById('pendingTrackingList');
+      const keys = Object.keys(groups);
+      if (keys.length === 0) {
+        list.innerHTML = `<div class="py-8 text-center text-slate-400 text-sm">目前沒有「已有單號且未集運」的品項</div>`;
+      } else {
+        list.innerHTML = keys.map(tn => {
+          const itemsDesc = groups[tn].map(p => `${escapeHtml(p.name)} ×${p.qty} (${escapeHtml(p.buyer)})`).join('、');
+          return `
+            <label class="flex items-start gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" value="${escapeHtml(tn)}" class="pending-tn-checkbox mt-1 rounded border-slate-300 text-slate-800" />
+              <div class="flex-1 min-w-0">
+                <div class="font-mono font-bold text-sm text-slate-800">${escapeHtml(tn)}</div>
+                <div class="text-xs text-slate-600 mt-0.5">${itemsDesc}</div>
+              </div>
+            </label>
+          `;
+        }).join('');
+      }
+      openModal('selectTrackingModal');
+    }
+
+    function confirmAddTrackingsToBatch() {
+      const batch = getCurrentBatch();
+      if (!batch) return;
+      const checked = Array.from(document.querySelectorAll('.pending-tn-checkbox:checked')).map(el => el.value);
+      if (checked.length === 0) {
+        showToast('請至少勾選一筆貨運單號', 'info');
+        return;
+      }
+      let addedCount = 0;
+      state.purchases.forEach(p => {
+        if (!p.batchId && checked.includes((p.trackingNo || '').trim())) {
+          p.batchId = batch.id;
+          addedCount++;
+        }
+      });
+      if (!batch.weights) batch.weights = {};
+      checked.forEach(tn => {
+        if (batch.weights[tn] === undefined) batch.weights[tn] = 0;
+      });
+      saveState();
+      closeModal('selectTrackingModal');
+      renderTab2();
+      showToast(`已帶入 ${checked.length} 筆單號（共 ${addedCount} 項商品）`);
+    }
+
+    function openPasteImportModal() {
+      document.getElementById('pasteImportText').value = '';
+      openModal('pasteImportModal');
+    }
+
+    function confirmPasteImport() {
+      const raw = document.getElementById('pasteImportText').value.trim();
+      if (!raw) {
+        showToast('請貼上資料內容', 'error');
+        return;
+      }
+      const addToBatch = document.getElementById('pasteAddToCurrentBatch').checked && getCurrentBatch();
+      const batchId = addToBatch ? state.currentBatchId : null;
+      const lines = raw.split(/\r?\n/).filter(l => l.trim() !== '');
+      let count = 0;
+
+      lines.forEach(line => {
+        const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+        if (cols.length < 2) return;
+        const trackingNo = (cols[0] || '').trim();
+        const name = (cols[1] || '').trim();
+        if (!name) return;
+        const buyer = (cols[2] || state.buyers[0]?.name || '公司').trim();
+        const priceRmb = parseFloat(cols[3]) || 0;
+        const domesticRmb = parseFloat(cols[4]) || 0;
+        const qty = parseInt(cols[5], 10) || 1;
+        const note = (cols[6] || '').trim();
+
+        state.purchases.unshift({
+          id: uid('p'),
+          date: getTodayISO(),
+          name,
+          priceRmb,
+          qty,
+          domesticRmb,
+          buyer,
+          trackingNo,
+          note,
+          batchId
+        });
+        count++;
+      });
+
+      saveState();
+      closeModal('pasteImportModal');
+      renderTab2();
+      showToast(`已成功匯入 ${count} 筆品項`);
+    }
+
+    async function handleOCRUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const batch = getCurrentBatch();
+      if (!batch) {
+        showToast('請先選擇集運批次', 'error');
+        return;
+      }
+
+      const calc = computeBatchData(batch);
+      if (calc.uniqueTrackings.length === 0) {
+        showToast('此批次尚未加入任何貨運單號', 'info');
+        event.target.value = '';
+        return;
+      }
+
+      const statusBox = document.getElementById('ocrStatusBox');
+      const statusText = document.getElementById('ocrStatusText');
+      const pctText = document.getElementById('ocrProgressPct');
+      statusBox.classList.remove('hidden');
+      statusText.textContent = '正在載入 Tesseract.js 辨識引擎...';
+      pctText.textContent = '0%';
+
+      try {
+        const result = await Tesseract.recognize(file, 'eng+chi_tra', {
+          logger: m => {
+            if (m.status) statusText.textContent = m.status;
+            if (typeof m.progress === 'number') {
+              pctText.textContent = `${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+        const text = result.data?.text || '';
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let matchedCount = 0;
+
+        calc.uniqueTrackings.forEach(tn => {
+          const tnClean = tn.replace(/\s+/g, '');
+          const line = lines.find(l => l.replace(/\s+/g, '').includes(tnClean));
+          if (line) {
+            const afterTn = line.slice(line.indexOf(tnClean) + tnClean.length);
+            const m = afterTn.match(/(\d+(?:\.\d{1,2})?)\s*(?:kg|KG|公斤)?/);
+            if (m) {
+              const w = parseFloat(m[1]);
+              if (w > 0 && w < 500) {
+                if (!batch.weights) batch.weights = {};
+                batch.weights[tn] = w;
+                matchedCount++;
+              }
+            }
+          }
+        });
+
+        saveState();
+        renderTab2();
+        if (matchedCount > 0) {
+          showToast(`OCR 辨識完成，已自動填入 ${matchedCount} 筆重量`);
+        } else {
+          showToast('辨識完成，但未比對到對應單號與重量，請手動輸入', 'info');
+        }
+      } catch (err) {
+        console.error('OCR 失敗', err);
+        showToast('圖片辨識失敗，請稍後再試或手動輸入', 'error');
+      } finally {
+        statusBox.classList.add('hidden');
+        event.target.value = '';
+      }
+    }
+
+    // ==================== TAB 3: DIRECT SHIPPING ====================
+    function updateDirectPreview() {
+      const qty = parseInt(document.getElementById('dQty').value, 10) || 0;
+      const price = parseFloat(document.getElementById('dPrice').value) || 0;
+      const rate = parseFloat(document.getElementById('dRate').value) || 0;
+      const totalRmb = qty * price;
+      const totalTwd = Math.round(totalRmb * rate);
+      document.getElementById('dTotalRmbPreview').textContent = `¥${fmt(totalRmb, 2)}`;
+      document.getElementById('dTotalTwdPreview').textContent = `NT$${totalTwd.toLocaleString('zh-TW')}`;
+    }
+
+    function resetDirectForm() {
+      document.getElementById('dEditId').value = '';
+      document.getElementById('dDate').value = getTodayISO();
+      document.getElementById('dTracking').value = '';
+      document.getElementById('dName').value = '';
+      document.getElementById('dQty').value = '1';
+      document.getElementById('dPrice').value = '0';
+      document.getElementById('dRate').value = '5';
+      document.getElementById('dFormTitle').textContent = '新增直運回台紀錄';
+      document.getElementById('dSubmitBtn').textContent = '＋ 新增直運';
+      document.getElementById('dCancelEditBtn').classList.add('hidden');
+      updateDirectPreview();
+    }
+
+    function handleSaveDirect(e) {
+      e.preventDefault();
+      const editId = document.getElementById('dEditId').value;
+      const item = {
+        id: editId || uid('d'),
+        date: document.getElementById('dDate').value || getTodayISO(),
+        trackingNo: document.getElementById('dTracking').value.trim(),
+        name: document.getElementById('dName').value.trim(),
+        qty: parseInt(document.getElementById('dQty').value, 10) || 1,
+        priceRmb: parseFloat(document.getElementById('dPrice').value) || 0,
+        rate: parseFloat(document.getElementById('dRate').value) || 5,
+        buyer: document.getElementById('dBuyer').value
+      };
+
+      if (editId) {
+        const idx = state.directs.findIndex(d => d.id === editId);
+        if (idx !== -1) state.directs[idx] = item;
+        showToast('已更新直運紀錄');
+      } else {
+        state.directs.unshift(item);
+        showToast('已新增直運紀錄');
+      }
+      saveState();
+      resetDirectForm();
+      renderTab3();
+    }
+
+    function editDirect(id) {
+      const d = state.directs.find(x => x.id === id);
+      if (!d) return;
+      switchTab('tab3');
+      document.getElementById('dEditId').value = d.id;
+      document.getElementById('dDate').value = d.date;
+      document.getElementById('dTracking').value = d.trackingNo;
+      document.getElementById('dName').value = d.name;
+      document.getElementById('dQty').value = d.qty;
+      document.getElementById('dPrice').value = d.priceRmb;
+      document.getElementById('dRate').value = d.rate;
+      document.getElementById('dBuyer').value = d.buyer;
+      styleBuyerSelect(document.getElementById('dBuyer'));
+      document.getElementById('dFormTitle').textContent = '編輯直運紀錄';
+      document.getElementById('dSubmitBtn').textContent = '儲存變更';
+      document.getElementById('dCancelEditBtn').classList.remove('hidden');
+      updateDirectPreview();
+    }
+
+    function deleteDirect(id) {
+      showConfirm('確定要刪除此筆直運紀錄嗎？', () => {
+        state.directs = state.directs.filter(d => d.id !== id);
+        saveState();
+        renderTab3();
+        if (!document.getElementById('tab4').classList.contains('hidden')) renderSearch();
+        showToast('已刪除直運紀錄');
+      }, '刪除直運紀錄');
+    }
+
+    function renderTab3() {
+      const sums = {};
+      state.buyers.forEach(b => { sums[b.name] = 0; });
+      state.directs.forEach(d => {
+        const twd = Math.round(d.qty * d.priceRmb * d.rate);
+        sums[d.buyer] = (sums[d.buyer] || 0) + twd;
+      });
+      document.getElementById('directBuyerCards').innerHTML = Object.keys(sums).map(name => {
+        const b = getBuyer(name);
+        return `
+          <div style="background-color:${b.color}" class="rounded-xl border border-slate-300/60 p-3 shadow-sm">
+            <div class="text-xs font-medium text-slate-700">${escapeHtml(name)}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">NT$${sums[name].toLocaleString('zh-TW')}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('dCountBadge').textContent = `${state.directs.length} 筆`;
+      const tbody = document.getElementById('directTableBody');
+      const empty = document.getElementById('directEmpty');
+      if (state.directs.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      tbody.innerHTML = state.directs.map(d => {
+        const b = getBuyer(d.buyer);
+        const rmb = d.qty * d.priceRmb;
+        const twd = Math.round(rmb * d.rate);
+        return `
+          <tr style="background-color:${b.color}" class="hover:brightness-95 transition">
+            <td class="px-3 py-2 text-xs">${escapeHtml(d.date)}</td>
+            <td class="px-3 py-2 font-mono text-xs">${escapeHtml(d.trackingNo)}</td>
+            <td class="px-3 py-2 font-medium">${escapeHtml(d.name)}</td>
+            <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-xs bg-white/80">${escapeHtml(d.buyer)}</span></td>
+            <td class="px-3 py-2 text-right">${d.qty}</td>
+            <td class="px-3 py-2 text-right">${fmt(d.priceRmb, 2)}</td>
+            <td class="px-3 py-2 text-right">${d.rate}</td>
+            <td class="px-3 py-2 text-right">${fmt(rmb, 2)}</td>
+            <td class="px-3 py-2 text-right font-bold">NT$${twd.toLocaleString('zh-TW')}</td>
+            <td class="px-3 py-2 text-center">
+              <button onclick="editDirect('${d.id}')" class="text-xs text-blue-700 hover:underline mr-2">編輯</button>
+              <button onclick="deleteDirect('${d.id}')" class="text-xs text-red-600 hover:underline">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== TAB 5: ACCOUNTS ====================
+    function computeAccountsData(excludeBatchId = null) {
+      const byBuyer = {};
+      state.buyers.forEach(b => {
+        byBuyer[b.name] = {
+          name: b.name,
+          color: b.color,
+          initial: Number(state.initialBalances?.[b.name]) || 0,
+          batchSum: 0,
+          directSum: 0,
+          orderTotal: 0,
+          paidTotal: 0,
+          balance: 0
+        };
+      });
+
+      state.batches.forEach(batch => {
+        if (excludeBatchId && batch.id === excludeBatchId) return;
+        const calc = computeBatchData(batch);
+        Object.keys(calc.buyerTotals).forEach(name => {
+          if (!byBuyer[name]) {
+            byBuyer[name] = { name, color: '#f1f5f9', initial: 0, batchSum: 0, directSum: 0, orderTotal: 0, paidTotal: 0, balance: 0 };
+          }
+          byBuyer[name].batchSum += calc.buyerTotals[name] || 0;
+        });
+      });
+
+      state.directs.forEach(d => {
+        const twd = Math.round(d.qty * d.priceRmb * d.rate);
+        if (!byBuyer[d.buyer]) {
+          byBuyer[d.buyer] = { name: d.buyer, color: '#f1f5f9', initial: 0, batchSum: 0, directSum: 0, orderTotal: 0, paidTotal: 0, balance: 0 };
+        }
+        byBuyer[d.buyer].directSum += twd;
+      });
+
+      state.payments.forEach(pay => {
+        if (!byBuyer[pay.buyer]) {
+          byBuyer[pay.buyer] = { name: pay.buyer, color: '#f1f5f9', initial: 0, batchSum: 0, directSum: 0, orderTotal: 0, paidTotal: 0, balance: 0 };
+        }
+        byBuyer[pay.buyer].paidTotal += Number(pay.amount) || 0;
+      });
+
+      Object.values(byBuyer).forEach(acc => {
+        acc.orderTotal = acc.initial + acc.batchSum + acc.directSum;
+        acc.balance = acc.name === '公司' ? 0 : acc.orderTotal - acc.paidTotal;
+      });
+
+      return { byBuyer };
+    }
+
+    function updateInitialBalance(buyerName, val) {
+      if (!state.initialBalances) state.initialBalances = {};
+      state.initialBalances[buyerName] = Number(val) || 0;
+      saveState();
+      renderTab5();
+      showToast(`已更新 ${buyerName} 初始金額`);
+    }
+
+    function handleSavePayment(e) {
+      e.preventDefault();
+      const buyer = document.getElementById('payBuyer').value;
+      const date = document.getElementById('payDate').value || getTodayISO();
+      const amount = Number(document.getElementById('payAmount').value) || 0;
+      const note = document.getElementById('payNote').value.trim();
+      if (amount <= 0) {
+        showToast('請輸入大於 0 的付款金額', 'error');
+        return;
+      }
+      state.payments.unshift({
+        id: uid('pay'),
+        buyer,
+        date,
+        amount,
+        note
+      });
+      document.getElementById('payAmount').value = '';
+      document.getElementById('payNote').value = '';
+      saveState();
+      renderTab5();
+      showToast('已新增付款紀錄');
+    }
+
+    function deletePayment(id) {
+      showConfirm('確定要刪除此筆付款紀錄嗎？', () => {
+        state.payments = state.payments.filter(p => p.id !== id);
+        saveState();
+        renderTab5();
+        showToast('已刪除付款紀錄');
+      }, '刪除付款紀錄');
+    }
+
+    function renderTab5() {
+      const { byBuyer } = computeAccountsData();
+      const tbody = document.getElementById('accountOverviewBody');
+      const tfoot = document.getElementById('accountOverviewFoot');
+
+      let sInit = 0, sBatch = 0, sDirect = 0, sOrder = 0, sPaid = 0, sBal = 0;
+      const list = Object.values(byBuyer).sort((a, b) => (a.name === '公司' ? -1 : b.name === '公司' ? 1 : 0));
+
+      tbody.innerHTML = list.map(acc => {
+        sInit += acc.initial;
+        sBatch += acc.batchSum;
+        sDirect += acc.directSum;
+        sOrder += acc.orderTotal;
+        sPaid += acc.paidTotal;
+        sBal += acc.balance;
+
+        const isCompany = acc.name === '公司';
+        const balDisplay = isCompany
+          ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">已結清 (0)</span>`
+          : `<span class="font-bold ${acc.balance > 0 ? 'text-red-700' : 'text-emerald-700'}">NT$${acc.balance.toLocaleString('zh-TW')}</span>`;
+
+        return `
+          <tr style="background-color:${acc.color}">
+            <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(acc.name)}</td>
+            <td class="px-3 py-1.5 text-right">
+              <input type="number" step="1" value="${acc.initial}" data-buyer="${escapeHtml(acc.name)}"
+                onchange="updateInitialBalance(this.dataset.buyer, this.value)"
+                class="w-24 px-2 py-1 text-right text-xs bg-white/90 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            </td>
+            <td class="px-3 py-2 text-right">${acc.batchSum.toLocaleString('zh-TW')}</td>
+            <td class="px-3 py-2 text-right">${acc.directSum.toLocaleString('zh-TW')}</td>
+            <td class="px-3 py-2 text-right font-semibold">${acc.orderTotal.toLocaleString('zh-TW')}</td>
+            <td class="px-3 py-2 text-right text-emerald-800 font-medium">${acc.paidTotal.toLocaleString('zh-TW')}</td>
+            <td class="px-3 py-2 text-right">${balDisplay}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="px-3 py-2.5">總計</td>
+          <td class="px-3 py-2.5 text-right">${sInit.toLocaleString('zh-TW')}</td>
+          <td class="px-3 py-2.5 text-right">${sBatch.toLocaleString('zh-TW')}</td>
+          <td class="px-3 py-2.5 text-right">${sDirect.toLocaleString('zh-TW')}</td>
+          <td class="px-3 py-2.5 text-right">${sOrder.toLocaleString('zh-TW')}</td>
+          <td class="px-3 py-2.5 text-right">${sPaid.toLocaleString('zh-TW')}</td>
+          <td class="px-3 py-2.5 text-right text-amber-300">NT$${sBal.toLocaleString('zh-TW')}</td>
+        </tr>
+      `;
+
+      document.getElementById('accountTotalSummary').textContent = `未結清總額：NT$${sBal.toLocaleString('zh-TW')}`;
+
+      document.getElementById('payCountBadge').textContent = `${state.payments.length} 筆`;
+      const ptBody = document.getElementById('paymentTableBody');
+      const ptEmpty = document.getElementById('paymentEmpty');
+      if (state.payments.length === 0) {
+        ptBody.innerHTML = '';
+        ptEmpty.classList.remove('hidden');
+      } else {
+        ptEmpty.classList.add('hidden');
+        ptBody.innerHTML = state.payments.map(p => {
+          const b = getBuyer(p.buyer);
+          return `
+            <tr style="background-color:${b.color}">
+              <td class="px-3 py-2 text-xs">${escapeHtml(p.date)}</td>
+              <td class="px-3 py-2 font-medium">${escapeHtml(p.buyer)}</td>
+              <td class="px-3 py-2 text-right font-bold text-emerald-800">NT$${Number(p.amount).toLocaleString('zh-TW')}</td>
+              <td class="px-3 py-2 text-xs text-slate-600">${escapeHtml(p.note || '')}</td>
+              <td class="px-3 py-2 text-center">
+                <button type="button" onclick="deletePayment('${p.id}')" class="text-xs text-red-600 hover:underline">刪除</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // ==================== TAB 4 ====================
+    function renderTab4() {
+      renderSearch();
+      renderBuyerManagement();
+    }
+
+    function getSearchResults() {
+      const kw = document.getElementById('sKeyword').value.trim().toLowerCase();
+      const from = document.getElementById('sDateFrom').value;
+      const to = document.getElementById('sDateTo').value;
+      const buyer = document.getElementById('sBuyer').value;
+      const status = document.getElementById('sStatus').value;
+
+      const unified = [];
+      state.purchases.forEach(p => {
+        const batch = p.batchId ? state.batches.find(b => b.id === p.batchId) : null;
+        let st = 'pending_missing';
+        let stLabel = '未集運-待出貨';
+        if (batch) {
+          st = 'consolidated';
+          stLabel = '已集運';
+        } else if (p.trackingNo && p.trackingNo.trim() !== '') {
+          st = 'pending_ready';
+          stLabel = '未集運-待打包';
+        }
+        unified.push({
+          type: 'purchase',
+          id: p.id,
+          date: p.date,
+          status: st,
+          statusLabel: stLabel,
+          batchCode: batch ? batch.code : '',
+          trackingNo: p.trackingNo || '',
+          name: p.name,
+          buyer: p.buyer,
+          qty: p.qty,
+          totalRmb: p.priceRmb * p.qty + p.domesticRmb,
+          note: p.note || ''
+        });
+      });
+
+      state.directs.forEach(d => {
+        unified.push({
+          type: 'direct',
+          id: d.id,
+          date: d.date,
+          status: 'direct',
+          statusLabel: '直運回台',
+          batchCode: '',
+          trackingNo: d.trackingNo || '',
+          name: d.name,
+          buyer: d.buyer,
+          qty: d.qty,
+          totalRmb: d.priceRmb * d.qty,
+          note: '直運'
+        });
+      });
+
+      return unified.filter(r => {
+        if (from && r.date < from) return false;
+        if (to && r.date > to) return false;
+        if (buyer && buyer !== 'all' && r.buyer !== buyer) return false;
+        if (status && status !== 'all' && r.status !== status) return false;
+        if (kw) {
+          const hay = `${r.name} ${r.trackingNo} ${r.batchCode} ${r.note}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    }
+
+    function renderSearch() {
+      const results = getSearchResults();
+      document.getElementById('searchCountText').textContent = `共找到 ${results.length} 筆`;
+      const tbody = document.getElementById('searchTableBody');
+      tbody.innerHTML = results.map(r => {
+        const b = getBuyer(r.buyer);
+        const editCall = r.type === 'purchase' ? `editPurchase('${r.id}')` : `editDirect('${r.id}')`;
+        const delCall = r.type === 'purchase' ? `deletePurchase('${r.id}')` : `deleteDirect('${r.id}')`;
+        return `
+          <tr style="background-color:${b.color}">
+            <td class="px-3 py-2 text-xs">${escapeHtml(r.date)}</td>
+            <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/80">${escapeHtml(r.statusLabel)}</span></td>
+            <td class="px-3 py-2 font-mono text-xs">${escapeHtml(r.batchCode)}</td>
+            <td class="px-3 py-2 font-mono text-xs">${escapeHtml(r.trackingNo)}</td>
+            <td class="px-3 py-2 font-medium">${escapeHtml(r.name)}</td>
+            <td class="px-3 py-2 text-xs">${escapeHtml(r.buyer)}</td>
+            <td class="px-3 py-2 text-right">${r.qty}</td>
+            <td class="px-3 py-2 text-right font-semibold">${fmt(r.totalRmb, 2)}</td>
+            <td class="px-3 py-2 text-xs text-slate-600">${escapeHtml(r.note)}</td>
+            <td class="px-3 py-2 text-center">
+              <button onclick="${editCall}" class="text-xs text-blue-700 hover:underline mr-2">編輯</button>
+              <button onclick="${delCall}" class="text-xs text-red-600 hover:underline">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function resetSearchFilters() {
+      document.getElementById('sKeyword').value = '';
+      document.getElementById('sDateFrom').value = '';
+      document.getElementById('sDateTo').value = '';
+      document.getElementById('sBuyer').value = 'all';
+      document.getElementById('sStatus').value = 'all';
+      renderSearch();
+    }
+
+    function renderBuyerManagement() {
+      const list = document.getElementById('buyerManageList');
+      list.innerHTML = state.buyers.map(b => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 bg-white">
+          <div class="flex items-center gap-2 flex-1">
+            <input type="color" value="${b.color}" onchange="updateBuyerColor('${b.id}', this.value)" class="w-8 h-7 p-0.5 rounded border border-slate-300 cursor-pointer" />
+            <input type="text" value="${escapeHtml(b.name)}" onchange="updateBuyerName('${b.id}', this.value)" class="flex-1 px-2 py-1 text-sm border border-transparent hover:border-slate-300 focus:border-slate-400 rounded" />
+          </div>
+          <button onclick="deleteBuyer('${b.id}')" class="text-xs text-red-600 hover:underline px-2 py-1">刪除</button>
+        </div>
+      `).join('');
+    }
+
+    function handleAddBuyer(e) {
+      e.preventDefault();
+      const name = document.getElementById('newBuyerName').value.trim();
+      const color = document.getElementById('newBuyerColor').value;
+      if (!name) return;
+      if (state.buyers.some(b => b.name === name)) {
+        showToast('已存在相同名稱的訂購人', 'error');
+        return;
+      }
+      state.buyers.push({ id: uid('buyer'), name, color });
+      document.getElementById('newBuyerName').value = '';
+      saveState();
+      populateBuyerSelects();
+      renderBuyerManagement();
+      showToast('已新增訂購人');
+    }
+
+    function updateBuyerColor(id, color) {
+      const b = state.buyers.find(x => x.id === id);
+      if (!b) return;
+      b.color = color;
+      saveState();
+      populateBuyerSelects();
+    }
+
+    function updateBuyerName(id, newName) {
+      const b = state.buyers.find(x => x.id === id);
+      const trimmed = newName.trim();
+      if (!b || !trimmed || b.name === trimmed) return;
+      const oldName = b.name;
+      b.name = trimmed;
+      state.purchases.forEach(p => { if (p.buyer === oldName) p.buyer = trimmed; });
+      state.directs.forEach(d => { if (d.buyer === oldName) d.buyer = trimmed; });
+      state.batches.forEach(bt => {
+        if (bt.prevSubtotals && bt.prevSubtotals[oldName] !== undefined) {
+          bt.prevSubtotals[trimmed] = bt.prevSubtotals[oldName];
+          delete bt.prevSubtotals[oldName];
+        }
+      });
+      saveState();
+      populateBuyerSelects();
+      showToast('已更新訂購人名稱');
+    }
+
+    function deleteBuyer(id) {
+      if (state.buyers.length <= 1) {
+        showToast('至少須保留一位訂購人', 'error');
+        return;
+      }
+      showConfirm('確定刪除此訂購人？', () => {
+        state.buyers = state.buyers.filter(b => b.id !== id);
+        saveState();
+        populateBuyerSelects();
+        renderBuyerManagement();
+        showToast('已刪除訂購人');
+      }, '刪除訂購人');
+    }
+
+    // ==================== EXPORT / IMPORT ====================
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportAllJSON() {
+      const json = JSON.stringify(state, null, 2);
+      downloadFile(json, `跨境採購備份_${getTodayISO()}.json`, 'application/json');
+      showToast('已匯出完整 JSON 備份');
+    }
+
+    function handleImportJSONFile(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          pendingJsonImportData = JSON.parse(ev.target.result);
+          openModal('jsonImportModal');
+        } catch (err) {
+          showToast('JSON 格式錯誤，無法匯入', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function executeJSONImport(mode) {
+      const data = pendingJsonImportData;
+      if (!data) return;
+      if (mode === 'overwrite') {
+        state = {
+          buyers: Array.isArray(data.buyers) ? data.buyers : state.buyers,
+          purchases: Array.isArray(data.purchases) ? data.purchases : [],
+          batches: Array.isArray(data.batches) ? data.batches : [],
+          directs: Array.isArray(data.directs) ? data.directs : [],
+          initialBalances: data.initialBalances && typeof data.initialBalances === 'object' ? data.initialBalances : {},
+          payments: Array.isArray(data.payments) ? data.payments : [],
+          currentBatchId: data.currentBatchId || data.batches?.[0]?.id || null
+        };
+      } else {
+        const existingBNames = new Set(state.buyers.map(b => b.name));
+        (data.buyers || []).forEach(b => { if (!existingBNames.has(b.name)) state.buyers.push(b); });
+        const existingPIds = new Set(state.purchases.map(p => p.id));
+        (data.purchases || []).forEach(p => { if (!existingPIds.has(p.id)) state.purchases.push(p); });
+        const existingBatchIds = new Set(state.batches.map(b => b.id));
+        (data.batches || []).forEach(b => { if (!existingBatchIds.has(b.id)) state.batches.push(b); });
+        const existingDIds = new Set(state.directs.map(d => d.id));
+        (data.directs || []).forEach(d => { if (!existingDIds.has(d.id)) state.directs.push(d); });
+        const existingPayIds = new Set(state.payments.map(p => p.id));
+        (data.payments || []).forEach(p => { if (!existingPayIds.has(p.id)) state.payments.push(p); });
+        if (data.initialBalances && typeof data.initialBalances === 'object') {
+          Object.keys(data.initialBalances).forEach(k => {
+            if (state.initialBalances[k] === undefined) state.initialBalances[k] = data.initialBalances[k];
+          });
+        }
+      }
+      saveState();
+      populateBuyerSelects();
+      closeModal('jsonImportModal');
+      renderTab1();
+      renderTab2();
+      renderTab3();
+      renderTab5();
+      renderTab4();
+      showToast(mode === 'overwrite' ? '已覆蓋匯入資料' : '已合併匯入資料');
+    }
+
+    function csvCell(v) {
+      const s = String(v ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function exportCurrentBatchCSV() {
+      const batch = getCurrentBatch();
+      if (!batch) {
+        showToast('目前沒有可匯出的集運批次', 'info');
+        return;
+      }
+      const calc = computeBatchData(batch);
+      const header = ['單號', '商品名稱', '訂購人', '進價(人)', '境內運(人)', '數量', '小計(人)', '小計(台)', '分攤重量', '運費(台)', '稅金(台)', '總計(台)', '成本單價(台)'];
+      const rows = calc.detailRows.map(r => [
+        r.trackingNo, r.item.name, r.item.buyer, r.item.priceRmb, r.item.domesticRmb,
+        r.item.qty, r.subRmb, r.subTwd, r.wShare, r.shipTwd, r.taxTwd, r.totalTwd, r.unitCostTwd
+      ].map(csvCell).join(','));
+      const csv = '\uFEFF' + [header.map(csvCell).join(','), ...rows].join('\n');
+      downloadFile(csv, `集運批次_${batch.code}_${batch.date.replace(/\//g, '')}.csv`, 'text/csv;charset=utf-8;');
+      showToast('已匯出本批次 CSV');
+    }
+
+    function exportSearchCSV() {
+      const results = getSearchResults();
+      const header = ['日期', '狀態', '集運單號', '貨運單號', '品項名稱', '訂購人', '數量', '合計(人)', '備註'];
+      const rows = results.map(r => [
+        r.date, r.statusLabel, r.batchCode, r.trackingNo, r.name, r.buyer, r.qty, r.totalRmb, r.note
+      ].map(csvCell).join(','));
+      const csv = '\uFEFF' + [header.map(csvCell).join(','), ...rows].join('\n');
+      downloadFile(csv, `搜尋結果_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('已匯出搜尋結果 CSV');
+    }
+
+    function clearAllData() {
+      showConfirm('警告：這將會永久清空所有採購、集運、直運紀錄！確定要繼續嗎？', () => {
+        state.purchases = [];
+        state.batches = [];
+        state.directs = [];
+        state.currentBatchId = null;
+        saveState();
+        renderTab1();
+        renderTab2();
+        renderTab3();
+        renderTab4();
+        showToast('已清空所有資料');
+      }, '清空所有資料');
+    }
+
+    // ==================== GOOGLE DRIVE SYNC ====================
+    const GDRIVE_CLIENT_KEY = 'cb_gdrive_client_id';
+    let gdriveAccessToken = null;
+
+    function loadGdriveClientId() {
+      const saved = localStorage.getItem(GDRIVE_CLIENT_KEY) || '';
+      const el = document.getElementById('gdriveClientId');
+      if (el) el.value = saved;
+    }
+
+    function saveGdriveClientId(val) {
+      localStorage.setItem(GDRIVE_CLIENT_KEY, (val || '').trim());
+      showToast('已儲存 Google OAuth Client ID');
+    }
+
+    function ensureGoogleGISScript() {
+      return new Promise((resolve, reject) => {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+          resolve();
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.defer = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('無法載入 Google 授權元件'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function getGdriveToken() {
+      const clientId = (document.getElementById('gdriveClientId')?.value || '').trim();
+      if (!clientId) return null;
+      await ensureGoogleGISScript();
+      return new Promise((resolve, reject) => {
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'https://www.googleapis.com/auth/drive.file',
+          callback: (resp) => {
+            if (resp.error) {
+              reject(resp);
+            } else {
+              gdriveAccessToken = resp.access_token;
+              const status = document.getElementById('gdriveStatus');
+              if (status) {
+                status.textContent = '已連線';
+                status.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium';
+              }
+              resolve(resp.access_token);
+            }
+          }
+        });
+        tokenClient.requestAccessToken({ prompt: gdriveAccessToken ? '' : 'consent' });
+      });
+    }
+
+    async function backupToGoogleDrive() {
+      const clientId = (document.getElementById('gdriveClientId')?.value || '').trim();
+      if (!clientId) {
+        exportAllJSON();
+        window.open('https://drive.google.com/drive/my-drive', '_blank');
+        showToast('已下載備份檔並開啟 Google Drive，請手動拖曳上傳', 'info');
+        return;
+      }
+      try {
+        const token = await getGdriveToken();
+        if (!token) return;
+        const filename = `跨境採購備份_${getTodayISO()}.json`;
+        const metadata = { name: filename, mimeType: 'application/json' };
+        const form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+        form.append('file', new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+
+        const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: form
+        });
+        if (!res.ok) throw new Error('上傳失敗');
+        showToast(`已成功備份「${filename}」至 Google Drive`);
+      } catch (err) {
+        console.error('Google Drive 備份失敗', err);
+        showToast('Google Drive 備份失敗，請檢查 Client ID 或改用手動匯出', 'error');
+      }
+    }
+
+    async function restoreFromGoogleDrive() {
+      const clientId = (document.getElementById('gdriveClientId')?.value || '').trim();
+      if (!clientId) {
+        showToast('請先填入 Google OAuth Client ID，或使用上方「匯入備份檔 (.json)」', 'info');
+        return;
+      }
+      try {
+        const token = await getGdriveToken();
+        if (!token) return;
+        const query = encodeURIComponent("name contains '跨境採購備份' and trashed = false");
+        const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${query}&orderBy=modifiedTime desc&pageSize=1&fields=files(id,name,modifiedTime)`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!listRes.ok) throw new Error('讀取檔案清單失敗');
+        const listData = await listRes.json();
+        const file = listData.files?.[0];
+        if (!file) {
+          showToast('Google Drive 中找不到「跨境採購備份」檔案', 'info');
+          return;
+        }
+        const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!dlRes.ok) throw new Error('下載備份檔失敗');
+        pendingJsonImportData = await dlRes.json();
+        openModal('jsonImportModal');
+        showToast(`已讀取雲端備份：${file.name}`, 'info');
+      } catch (err) {
+        console.error('Google Drive 匯入失敗', err);
+        showToast('Google Drive 匯入失敗，請檢查 Client ID 設定', 'error');
+      }
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      loadGdriveClientId();
+      populateBuyerSelects();
+      const pBuyerSel = document.getElementById('pBuyer');
+      if (pBuyerSel && state.buyers.some(b => b.name === '公司')) {
+        pBuyerSel.value = '公司';
+        styleBuyerSelect(pBuyerSel);
+      }
+      document.getElementById('pDate').value = getTodayISO();
+      document.getElementById('dDate').value = getTodayISO();
+      document.getElementById('payDate').value = getTodayISO();
+      updatePurchasePreview();
+      updateDirectPreview();
+      renderTab1();
+    });
+  </script>
+</body>
+</html>
